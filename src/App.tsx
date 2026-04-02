@@ -4,6 +4,7 @@ type GithubRepo = {
   id: number;
   name: string;
   html_url: string;
+  languages_url: string;
   description: string | null;
   stargazers_count: number;
   forks_count: number;
@@ -14,15 +15,23 @@ type RepoCard = {
   name: string;
   url: string;
   description: string;
+  languages: string[];
   stars: number;
   forks: number;
+  isProfileLink?: boolean;
 };
 
 type Theme = "dark" | "light";
+type IntroPhase = "typing" | "moving" | "done";
 type TechItem = {
   name: string;
   icon?: string;
 };
+
+const terminalCommand = "lukas@portfolio:~$ cat profile.md";
+const terminalPrompt = "lukas@portfolio:~$ ";
+const terminalAction = "cat profile.md";
+const githubProfileUrl = "https://github.com/Lukas-Klein";
 
 const techStack: TechItem[] = [
   { name: "Python", icon: "/tech-icons/python.svg" },
@@ -30,7 +39,7 @@ const techStack: TechItem[] = [
   { name: "GitLab", icon: "/tech-icons/gitlab.svg" },
   { name: "Go", icon: "/tech-icons/go.svg" },
   { name: "TypeScript", icon: "/tech-icons/typescript.svg" },
-  { name: "Azure", icon: "/tech-icons/azure.svg" }
+  { name: "Azure", icon: "/tech-icons/azure.svg" },
 ];
 
 const timeline = [
@@ -48,11 +57,13 @@ const timeline = [
 
 const fallbackProjects: RepoCard[] = [
   {
-    name: "Lukas-Klein",
-    url: "https://github.com/Lukas-Klein",
-    description: "GitHub profile with public repositories and experiments.",
+    name: "more-projects",
+    url: githubProfileUrl,
+    description: "Click to open my GitHub profile with all other repositories.",
+    languages: [],
     stars: 0,
     forks: 0,
+    isProfileLink: true,
   },
 ];
 
@@ -65,6 +76,8 @@ function App() {
   }, []);
 
   const [projects, setProjects] = useState<RepoCard[]>(fallbackProjects);
+  const [introPhase, setIntroPhase] = useState<IntroPhase>("typing");
+  const [typedTerminalAction, setTypedTerminalAction] = useState("");
   const [theme, setTheme] = useState<Theme>(() => {
     if (typeof window === "undefined") {
       return "dark";
@@ -83,6 +96,55 @@ function App() {
   }, [theme]);
 
   useEffect(() => {
+    const isIntroActive = introPhase !== "done";
+    document.body.classList.toggle("no-scroll", isIntroActive);
+
+    return () => {
+      document.body.classList.remove("no-scroll");
+    };
+  }, [introPhase]);
+
+  useEffect(() => {
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    if (prefersReducedMotion) {
+      setTypedTerminalAction(terminalAction);
+      setIntroPhase("done");
+      return;
+    }
+
+    let index = 0;
+
+    const typingTimer = window.setInterval(() => {
+      index += 1;
+      setTypedTerminalAction(terminalAction.slice(0, index));
+
+      if (index >= terminalAction.length) {
+        window.clearInterval(typingTimer);
+        window.setTimeout(() => {
+          setIntroPhase("moving");
+        }, 260);
+      }
+    }, 34);
+
+    return () => window.clearInterval(typingTimer);
+  }, []);
+
+  useEffect(() => {
+    if (introPhase !== "moving") {
+      return;
+    }
+
+    const finishTimer = window.setTimeout(() => {
+      setIntroPhase("done");
+    }, 220);
+
+    return () => window.clearTimeout(finishTimer);
+  }, [introPhase]);
+
+  useEffect(() => {
     const loadRepos = async () => {
       try {
         const response = await fetch(
@@ -95,16 +157,57 @@ function App() {
         }
 
         const repos = (await response.json()) as GithubRepo[];
-        const mapped = repos
-          .filter((repo) => !repo.fork)
-          .slice(0, 6)
-          .map((repo) => ({
-            name: repo.name,
-            url: repo.html_url,
-            description: repo.description ?? "No description provided.",
-            stars: repo.stargazers_count,
-            forks: repo.forks_count,
-          }));
+        const repoCards = await Promise.all(
+          repos
+            .filter((repo) => !repo.fork)
+            .slice(0, 5)
+            .map(async (repo) => {
+              let languages: RepoCard["languages"] = [];
+
+              try {
+                const languagesResponse = await fetch(repo.languages_url, {
+                  headers: { Accept: "application/vnd.github+json" },
+                });
+
+                if (languagesResponse.ok) {
+                  const languagesData = (await languagesResponse.json()) as Record<
+                    string,
+                    number
+                  >;
+
+                  languages = Object.entries(languagesData)
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 3)
+                    .map(([language]) => language);
+                }
+              } catch {
+                languages = [];
+              }
+
+              return {
+                name: repo.name,
+                url: repo.html_url,
+                description: repo.description ?? "No description provided.",
+                languages,
+                stars: repo.stargazers_count,
+                forks: repo.forks_count,
+              };
+            }),
+        );
+
+        const mapped: RepoCard[] = [
+          ...repoCards,
+          {
+            name: "more-projects",
+            url: githubProfileUrl,
+            description:
+              "Click to open my GitHub profile with all other repositories.",
+            languages: [],
+            stars: 0,
+            forks: 0,
+            isProfileLink: true,
+          },
+        ];
 
         if (mapped.length > 0) {
           setProjects(mapped);
@@ -121,9 +224,20 @@ function App() {
     <>
       <div className="ambient ambient-a" aria-hidden="true" />
       <div className="ambient ambient-b" aria-hidden="true" />
-      <main className="page">
+      {introPhase !== "done" ? (
+        <div className={`intro-overlay intro-${introPhase}`} aria-hidden="true">
+          <div className="intro-anchor">
+            <p className="intro-terminal">
+              {terminalPrompt}
+              {typedTerminalAction}
+              <span className="intro-cursor" />
+            </p>
+          </div>
+        </div>
+      ) : null}
+      <main className={`page ${introPhase !== "done" ? "intro-active" : ""}`}>
         <header className="topbar reveal">
-          <p className="terminal-line">lukas@portfolio:~$ cat profile.md</p>
+          <p className="terminal-line">{terminalCommand}</p>
           <nav>
             <a href="#about">about</a>
             <a href="#projects">projects</a>
@@ -149,7 +263,7 @@ function App() {
 
         <section className="hero reveal">
           <p className="eyebrow"># Lukas Klein</p>
-          <h1>Minimal portfolio, cloud-native mindset.</h1>
+          <h1>DevOps engineer building reliable cloud platforms.</h1>
           <p className="lead">
             I am {age}, a DevOps Engineer at Deutsche Telekom IT, focused on
             Azure landing zones, platform engineering, and practical AI tooling.
@@ -190,7 +304,9 @@ function App() {
           <ul className="pill-list">
             {techStack.map((item) => (
               <li key={item.name}>
-                {item.icon ? <img src={item.icon} alt="" aria-hidden="true" /> : null}
+                {item.icon ? (
+                  <img src={item.icon} alt="" aria-hidden="true" />
+                ) : null}
                 {item.name}
               </li>
             ))}
@@ -208,13 +324,37 @@ function App() {
                 target="_blank"
                 rel="noreferrer"
               >
-                <article>
-                  <p className="repo-title">### {project.name}</p>
+                <article
+                  className={project.isProfileLink ? "profile-link" : undefined}
+                >
+                  <p className="repo-title">
+                    ###{" "}
+                    {project.isProfileLink ? "more-projects.md" : project.name}
+                  </p>
                   <p>{project.description}</p>
-                  <div className="repo-meta">
-                    <span>stars: {project.stars}</span>
-                    <span>forks: {project.forks}</span>
-                  </div>
+                  {project.isProfileLink ? (
+                    <div className="repo-meta">
+                      <span>not a project -&gt; github.com/Lukas-Klein</span>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="language-list">
+                        {project.languages.length > 0 ? (
+                          project.languages.map((language) => (
+                            <span key={language} className="language-item">
+                              {language}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="language-item">n/a</span>
+                        )}
+                      </div>
+                      <div className="repo-meta">
+                        <span>stars: {project.stars}</span>
+                        <span>forks: {project.forks}</span>
+                      </div>
+                    </>
+                  )}
                 </article>
               </a>
             ))}
