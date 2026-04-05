@@ -32,6 +32,7 @@ const terminalCommand = "lukas@portfolio:~$ cat profile.md";
 const terminalPrompt = "lukas@portfolio:~$ ";
 const terminalAction = "cat profile.md";
 const githubProfileUrl = "https://github.com/Lukas-Klein";
+const inactiveTabTitle = "Please come back 🥺";
 
 const techStack: TechItem[] = [
   { name: "Python", icon: "/tech-icons/python.svg" },
@@ -106,6 +107,25 @@ function App() {
       document.body.classList.remove("no-scroll");
     };
   }, [introPhase]);
+
+  useEffect(() => {
+    const defaultTitle = document.title;
+
+    const updateTitleFromVisibility = () => {
+      document.title = document.hidden ? inactiveTabTitle : defaultTitle;
+    };
+
+    updateTitleFromVisibility();
+    document.addEventListener("visibilitychange", updateTitleFromVisibility);
+
+    return () => {
+      document.removeEventListener(
+        "visibilitychange",
+        updateTitleFromVisibility,
+      );
+      document.title = defaultTitle;
+    };
+  }, []);
 
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia(
