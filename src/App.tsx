@@ -44,10 +44,13 @@ const techStack: TechItem[] = [
 
 const timeline = [
   { date: "11/2025-now", title: "Telekom Talent Program" },
-  { date: "2024-now", title: "DevOps Engineer in Azure Landingzone team" },
+  {
+    date: "2024-now",
+    title: "DevOps/Cloud Engineer in Azure Landingzone team",
+  },
   {
     date: "09/2024",
-    title: "Dual study completed (Bachelor thesis grade 1.0)",
+    title: "Dual study completed",
   },
   { date: "10/2021", title: "Started dual CS study at Deutsche Telekom" },
   { date: "07/2021", title: "Finished training + high school diploma" },
@@ -170,10 +173,8 @@ function App() {
                 });
 
                 if (languagesResponse.ok) {
-                  const languagesData = (await languagesResponse.json()) as Record<
-                    string,
-                    number
-                  >;
+                  const languagesData =
+                    (await languagesResponse.json()) as Record<string, number>;
 
                   languages = Object.entries(languagesData)
                     .sort((a, b) => b[1] - a[1])
@@ -393,7 +394,7 @@ function App() {
             >
               LinkedIn
             </a>
-            <a href="mailto:lukasklein1604@outlook.de">Email</a>
+            <a href="mailto:lukasklein1604@protonmail.com">Email</a>
           </div>
         </section>
       </main>
