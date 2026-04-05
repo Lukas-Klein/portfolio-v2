@@ -158,6 +158,7 @@ body.no-scroll {
   font-family: "IBM Plex Mono", monospace;
   color: var(--muted);
   font-size: 0.9rem;
+  overflow-wrap: anywhere;
 }
 
 .topbar nav {
@@ -495,6 +496,11 @@ h2 {
 }
 
 @media (max-width: 760px) {
+  .topbar nav {
+    width: 100%;
+    gap: 0.7rem;
+  }
+
   .repo-list {
     grid-template-columns: 1fr;
   }
@@ -507,8 +513,14 @@ h2 {
     width: min(210px, 100%);
   }
 
+  .timeline li {
+    padding-left: 0.85rem;
+  }
+
   .timeline .date {
-    width: 80px;
+    width: auto;
+    display: block;
+    margin-bottom: 0.08rem;
   }
 }
 
@@ -521,6 +533,13 @@ h2 {
   .topbar {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .topbar a,
+  .theme-toggle {
+    min-height: 2rem;
+    display: inline-flex;
+    align-items: center;
   }
 
   .block {
