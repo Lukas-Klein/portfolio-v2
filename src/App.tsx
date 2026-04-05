@@ -32,7 +32,12 @@ const terminalCommand = "lukas@portfolio:~$ cat profile.md";
 const terminalPrompt = "lukas@portfolio:~$ ";
 const terminalAction = "cat profile.md";
 const githubProfileUrl = "https://github.com/Lukas-Klein";
-const inactiveTabTitle = "Please come back 🥺";
+const inactiveTabTitles = [
+  "Please come back 🥺",
+  "Hey, I miss you 👀",
+  "Still here when you are ✨",
+  "One more click? 🙌",
+];
 
 const techStack: TechItem[] = [
   { name: "Python", icon: "/tech-icons/python.svg" },
@@ -110,9 +115,20 @@ function App() {
 
   useEffect(() => {
     const defaultTitle = document.title;
+    let titleIndex = 0;
+
+    const setNextInactiveTitle = () => {
+      document.title = inactiveTabTitles[titleIndex % inactiveTabTitles.length];
+      titleIndex += 1;
+    };
 
     const updateTitleFromVisibility = () => {
-      document.title = document.hidden ? inactiveTabTitle : defaultTitle;
+      if (document.hidden) {
+        setNextInactiveTitle();
+        return;
+      }
+
+      document.title = defaultTitle;
     };
 
     updateTitleFromVisibility();
